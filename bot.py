@@ -23,6 +23,7 @@ def home():
 def run_web():
     app_web.run(host='0.0.0.0', port=8080)
 
+# ========== FORCE UNLOCK FUNCTION ==========
 def force_unlock(data):
     if isinstance(data, dict):
         if "is_purchased" in data:
@@ -31,6 +32,8 @@ def force_unlock(data):
             data["is_locked"] = False
         if "lock" in data:
             data["lock"] = False
+        if "is_pro_purchased" in data:
+            data["is_pro_purchased"] = "1"
         if "data" in data and isinstance(data["data"], list):
             for item in data["data"]:
                 force_unlock(item)
@@ -56,7 +59,7 @@ def extract_links(data, links=None):
         links = []
     if isinstance(data, dict):
         for k, v in data.items():
-            if isinstance(v, str) and ("cloudfront.net" in v or ".m3u8" in v):
+            if isinstance(v, str) and ("cloudfront.net" in v or ".m3u8" in v or ".ts" in v or ".mp4" in v):
                 links.append(v)
             else:
                 extract_links(v, links)
@@ -67,11 +70,11 @@ def extract_links(data, links=None):
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
-        "🎓 *Utkarsh Bot Active!*\n\n"
+        "🎓 *Utkarsh Bot Active! (Force Unlock ON)*\n\n"
+        "✅ MOD jaisa behaviour! Sab batches unlocked.\n\n"
         "Commands:\n"
         "/batches - Saare batches dikhao\n"
-        "/videos [batch_id] - Video links do\n"
-        "/extract - Saari links file mein",
+        "/videos [batch_id] - Video links do",
         parse_mode="Markdown"
     )
 
@@ -92,7 +95,7 @@ async def batches(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def videos(update: Update, context: ContextTypes.DEFAULT_TYPE):
     args = context.args
     if not args:
-        await update.message.reply_text("❌ Batch ID do! Example: `/videos 22170`", parse_mode="Markdown")
+        await update.message.reply_text("❌ Batch ID do! Example: `/videos 22173`", parse_mode="Markdown")
         return
     batch_id = args[0]
     await update.message.reply_text(f"⏳ Fetching videos for batch `{batch_id}`...", parse_mode="Markdown")
@@ -100,12 +103,27 @@ async def videos(update: Update, context: ContextTypes.DEFAULT_TYPE):
     links = extract_links(data)
     links = list(set(links))
     if not links:
-        await update.message.reply_text("❌ No video links found!")
+        await update.message.reply_text("❌ No video links found! Try another batch ID.")
         return
     msg = f"🎬 *{len(links)} video links found*\n\n"
     for i, link in enumerate(links[:10]):
         msg += f"{i+1}. `{link[:80]}...`\n"
     await update.message.reply_text(msg, parse_mode="Markdown")
+
+def main():
+    if not BOT_TOKEN or not UTKARSH_TOKEN:
+        print("❌ Tokens not set!")
+        return
+    threading.Thread(target=run_web, daemon=True).start()
+    app = Application.builder().token(BOT_TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("batches", batches))
+    app.add_handler(CommandHandler("videos", videos))
+    print("🤖 Bot is running with FORCE UNLOCK mode...")
+    app.run_polling()
+
+if __name__ == "__main__":
+    main()    await update.message.reply_text(msg, parse_mode="Markdown")
 
 async def extract_all(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("⏳ Saare batches process ho rahe hain...")
