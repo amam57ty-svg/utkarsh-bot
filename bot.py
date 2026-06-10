@@ -4,12 +4,24 @@ import json
 import os
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
+from flask import Flask
+import threading
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 UTKARSH_TOKEN = os.environ.get("UTKARSH_TOKEN")
 
 HEADERS = {"Authorization": f"Bearer {UTKARSH_TOKEN}"}
 BASE = "https://core.asmultiverse.app"
+
+# Flask web server for Render
+app_web = Flask(__name__)
+
+@app_web.route('/')
+def home():
+    return "✅ Utkarsh Bot is running!"
+
+def run_web():
+    app_web.run(host='0.0.0.0', port=8080)
 
 def force_unlock(data):
     if isinstance(data, dict):
@@ -129,6 +141,10 @@ def main():
     if not BOT_TOKEN or not UTKARSH_TOKEN:
         print("❌ Tokens not set!")
         return
+    
+    # Start web server in background
+    threading.Thread(target=run_web, daemon=True).start()
+    
     app = Application.builder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("batches", batches))
